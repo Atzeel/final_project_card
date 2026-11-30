@@ -389,9 +389,9 @@ MonoBehaviour:
   cardPrefab: {fileID: 4752067130610311734, guid: dfaec703bc9e14a4ea597c45753ae169, type: 3}
   cardParent: {fileID: 579151270}
   cardSprites:
-  - {fileID: -1843197933104017171, guid: 09a24669ebe29d84d86d2b90efa3826d, type: 3}
-  - {fileID: -205270267638800340, guid: a7dfa683255bcf5438680515f82551d0, type: 3}
-  - {fileID: 4815476061570213978, guid: 0c673bbb298ec0e4c806b8a3a2a4cb5c, type: 3}
+  - {fileID: 2234803429810551110, guid: c4a546dd2638249e3a0d3adc94500256, type: 3}
+  - {fileID: 7644359663720457709, guid: c609dfbf12e854b3a98668d12f38edce, type: 3}
+  - {fileID: -4764216087173541197, guid: d1e84bce6a86e4127a423f104da35238, type: 3}
   spawnInterval: 2
   moveSpeed: 180
   spawnX: 700
