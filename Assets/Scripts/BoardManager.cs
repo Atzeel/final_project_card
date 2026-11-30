@@ -12,7 +12,7 @@ public class BoardManager : MonoBehaviour
     public Sprite highlightFrame;
 
     [Header("layout")]
-    public int columns = 4;
+    public int columns = 5;
 
     public float columnSpacing = 1.8f;
     // the place of 1st card each row
@@ -22,7 +22,7 @@ public class BoardManager : MonoBehaviour
     public int maxPerColumn = 9;
     //true=up to down, visaversa
     public bool growDown = true;
-    //drop zone he
+    //drop zone
     public float dropZoneHeight = 2.5f;
 
     [Header("top area")]
