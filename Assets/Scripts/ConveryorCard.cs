@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 public class ConveyorCard : MonoBehaviour,
     IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    public int cardType;                   // 0 is heart 1 is diamond 2 is star
+    public int cardType;                   // 0 心，1 星星，2 方块
 
     public bool IsDragging { get; private set; }
     public Vector2 TrackPosition { get; private set; }
@@ -23,13 +23,18 @@ public class ConveyorCard : MonoBehaviour,
 
     public void Setup(CardConveyor owner, Vector2 position)
     {
+        rect = GetComponent<RectTransform>();
+        group = GetComponent<CanvasGroup>();
+
         conveyor = owner;
         SetPosition(position);
+
+        gameObject.SetActive(true);
     }
 
     public void SetPosition(Vector2 position)
     {
-        TrackPosition = position;          
+        TrackPosition = position;
         rect.anchoredPosition = position;
     }
 
@@ -40,8 +45,8 @@ public class ConveyorCard : MonoBehaviour,
 
         IsDragging = true;
 
-        transform.SetAsLastSibling();      
-        group.blocksRaycasts = false;      
+        transform.SetAsLastSibling();
+        group.blocksRaycasts = false;
 
         RectTransform parent = rect.parent as RectTransform;
 
@@ -81,16 +86,38 @@ public class ConveyorCard : MonoBehaviour,
         group.blocksRaycasts = true;
 
         if (conveyor == null)
-            return;                        // can move already picked cards
+            return;
 
-        if (rect.anchoredPosition.y <= conveyor.releaseY)
+        bool accepted = false;
+
+        if (conveyor.board != null && Camera.main != null)
         {
-            ReleaseFromConveyor();         // picked
+            // 从鼠标位置，找到场景中 Z = 0 的位置
+            Ray ray = Camera.main.ScreenPointToRay(eventData.position);
+            Plane boardPlane = new Plane(Vector3.forward, Vector3.zero);
+
+            if (boardPlane.Raycast(ray, out float distance))
+            {
+                Vector3 dropPosition = ray.GetPoint(distance);
+
+                accepted = conveyor.board.TryReceiveCard(
+                    (CardType)cardType,
+                    dropPosition
+                );
+            }
+        }
+
+        if (accepted)
+        {
+            // 消除区已经生成对应的牌，移除原来的 UI 牌
+            ReleaseFromConveyor();
+            Destroy(gameObject);
         }
         else
         {
+            // 没放进去，回到原来的位置
             rect.anchoredPosition = TrackPosition;
-            conveyor.RestoreStackOrder();  // not picked, put back
+            conveyor.RestoreStackOrder();
         }
     }
 
@@ -100,7 +127,7 @@ public class ConveyorCard : MonoBehaviour,
             return;
 
         conveyor.RemoveCard(this);
-        conveyor = null;                   // not controlled by conveyor
+        conveyor = null;
     }
 
     void OnDestroy()

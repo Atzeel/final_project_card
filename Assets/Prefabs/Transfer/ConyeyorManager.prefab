@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3846778825490589390
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6342802913226945812}
+  - component: {fileID: 8858619703562063913}
+  m_Layer: 0
+  m_Name: ConyeyorManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6342802913226945812
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3846778825490589390}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 103.05524, y: 69.86633, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8858619703562063913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3846778825490589390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a256ce3a96f3ffb439234d1eb320e232, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardConveyor
+  cardPrefab: {fileID: 4752067130610311734, guid: dfaec703bc9e14a4ea597c45753ae169, type: 3}
+  cardParent: {fileID: 0}
+  cardSprites:
+  - {fileID: 2234803429810551110, guid: c4a546dd2638249e3a0d3adc94500256, type: 3}
+  - {fileID: 7644359663720457709, guid: c609dfbf12e854b3a98668d12f38edce, type: 3}
+  - {fileID: -4764216087173541197, guid: d1e84bce6a86e4127a423f104da35238, type: 3}
+  spawnInterval: 2
+  moveSpeed: 180
+  spawnX: 700
+  beltY: 250
+  stopX: -700
+  stackCapacity: 5
+  stackOffset: 30
+  cardGap: 20
+  releaseY: 160
+  gameOverPanel: {fileID: 0}

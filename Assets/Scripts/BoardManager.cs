@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+
 using TMPro;
 
 public class BoardManager : MonoBehaviour
@@ -47,6 +48,16 @@ public class BoardManager : MonoBehaviour
     Card[] trayCards;
     List<Card> selected = new List<Card>();
     int score;
+    
+    public CardConveyor conveyor;
+
+    public TMP_Text demoInfoText;
+    public int health = 100;
+    public int attack = 1;
+    public int healReward = 20;
+    public int healthLossPerSecond = 1;
+
+    private float healthTimer;
 
     void Awake()
     {
@@ -55,6 +66,7 @@ public class BoardManager : MonoBehaviour
         trayCards = new Card[trayCount];
     }
 
+    //a edited
     void Start()
     {
         for (int i = 0; i < trayCount; i++) SpawnTrayCard(i);
@@ -64,8 +76,29 @@ public class BoardManager : MonoBehaviour
 
     void Update()
     {
-        if (SpacePressed()) ResetGame();
+        if (gameOver)
+            return;
+
+        if (conveyor != null && conveyor.IsGameOver)
+        {
+            GameOver();
+            return;
+        }
+
+        healthTimer += Time.deltaTime;
+
+        if (healthTimer >= 1f)
+        {
+            healthTimer -= 1f;
+            health = Mathf.Max(0, health - healthLossPerSecond);
+
+            Debug.Log("HP: " + health + "/100");
+
+            if (health <= 0)
+                GameOver();
+        }
     }
+    
 
     static bool SpacePressed()
     {
@@ -143,7 +176,63 @@ public class BoardManager : MonoBehaviour
             default: return diamondSprite;
         }
     }
+//Annie Edited Here:
+    public bool TryReceiveCard(CardType type, Vector3 dropPosition)
+    {
+        if (gameOver)
+            return false;
 
+        // 鼠标需要在列顶部的接收区域内
+        float heightDifference = Mathf.Abs(dropPosition.y - columnTopY);
+
+        if (heightDifference > dropZoneHeight * 0.5f)
+            return false;
+
+        // 找到离鼠标最近的一列
+        int bestColumn = -1;
+        float bestDistance = columnSpacing * 0.5f;
+
+        for (int c = 0; c < columns; c++)
+        {
+            float distance = Mathf.Abs(dropPosition.x - ColumnX(c));
+
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestColumn = c;
+            }
+        }
+
+        if (bestColumn < 0)
+            return false;
+
+        if (columnCards[bestColumn].Count >= maxPerColumn)
+            return false;
+
+        // 创建一张能参与她原来消除逻辑的场景卡牌
+        GameObject newCard = new GameObject("Card_" + type);
+
+        newCard.AddComponent<SpriteRenderer>();
+        newCard.AddComponent<BoxCollider2D>();
+
+        Card card = newCard.AddComponent<Card>();
+        card.Init(type, SpriteOf(type), highlightFrame, this);
+
+        card.InColumn = true;
+        card.TraySlot = -1;
+        card.transform.position = dropPosition;
+
+        List<Card> list = columnCards[bestColumn];
+        list.Add(card);
+
+        card.SetOrder(list.Count);
+        card.MoveTo(SlotPos(bestColumn, list.Count - 1));
+
+        CheckGameOver(bestColumn, card);
+
+        return true;
+    }
+    
     //drop cards
     public bool TryDrop(Card card)
     {
@@ -219,14 +308,32 @@ public class BoardManager : MonoBehaviour
         return -1;
     }
     
+    //a edited
     int FindTripleStart(List<Card> list, int idx)
     {
         for (int s = Mathf.Max(0, idx - 2); s <= idx; s++)
         {
-            if (s + 2 >= list.Count) break;
-            if (list[s].Type == list[s + 1].Type && list[s].Type == list[s + 2].Type)
+            if (s + 2 >= list.Count)
+                break;
+
+            CardType first = list[s].Type;
+            CardType second = list[s + 1].Type;
+            CardType third = list[s + 2].Type;
+
+            bool threeHearts =
+                first == CardType.Heart &&
+                second == CardType.Heart &&
+                third == CardType.Heart;
+
+            bool heartStarDiamond =
+                first == CardType.Heart &&
+                second == CardType.Star &&
+                third == CardType.Diamond;
+
+            if (threeHearts || heartStarDiamond)
                 return s;
         }
+
         return -1;
     }
 
@@ -236,19 +343,60 @@ public class BoardManager : MonoBehaviour
         selected.Clear();
     }
 
+    //a edited
     void EliminateSelected()
     {
+        if (selected.Count != 3)
+            return;
+
+        bool threeHearts =
+            selected[0].Type == CardType.Heart &&
+            selected[1].Type == CardType.Heart &&
+            selected[2].Type == CardType.Heart;
+
+        bool heartStarDiamond =
+            selected[0].Type == CardType.Heart &&
+            selected[1].Type == CardType.Star &&
+            selected[2].Type == CardType.Diamond;
+
+        if (!threeHearts && !heartStarDiamond)
+        {
+            ClearSelection();
+            return;
+        }
+
         var touchedCols = new HashSet<int>();
+
         foreach (var card in selected)
         {
             int c = ColumnOf(card);
-            if (c >= 0) { columnCards[c].Remove(card); touchedCols.Add(c); }
+
+            if (c >= 0)
+            {
+                columnCards[c].Remove(card);
+                touchedCols.Add(c);
+            }
+
             Destroy(card.gameObject);
         }
+
         selected.Clear();
         score += 3;
-        
-        foreach (int c in touchedCols) Relayout(c);
+
+        foreach (int c in touchedCols)
+            Relayout(c);
+
+        if (threeHearts)
+        {
+            health = Mathf.Min(100, health + healReward);
+            Debug.Log("Three hearts! HP: " + health + "/100");
+        }
+
+        if (heartStarDiamond)
+        {
+            attack += 5;
+            Debug.Log("Heart Star Diamond! ATK: " + attack);
+        }
     }
 
     void Relayout(int c)
@@ -275,12 +423,31 @@ public class BoardManager : MonoBehaviour
         GameOver();
     }
 
+    //a edited
     void GameOver()
     {
-        if (gameOver) return;
+        if (gameOver)
+            return;
+
         gameOver = true;
         ClearSelection();
-       
+
+        if (conveyor != null)
+            conveyor.enabled = false;
+
+        if (gameOverText != null)
+            gameOverText.text = "GAME OVER";
+
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(true);
+            gameOverPanel.transform.SetAsLastSibling();
+        }
+
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.enabled = false;
+
+        Debug.Log("GAME OVER");
     }
 
     public void ResetGame()
@@ -319,5 +486,17 @@ public class BoardManager : MonoBehaviour
             Gizmos.DrawWireCube(new Vector3(x, columnTopY, 0),
                 new Vector3(columnSpacing * 0.9f, dropZoneHeight, 0));
         }
+    }
+    
+    void LateUpdate()
+    {
+        if (demoInfoText == null)
+            return;
+
+        demoInfoText.text =
+            "current level: 1\n" +
+            "level card suit: red red red + health / red blue green +ATK\n" +
+            "current health: " + health + "\n" +
+            "current ATK: " + attack;
     }
 }
