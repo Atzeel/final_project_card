@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -14,6 +15,14 @@ public class Card : MonoBehaviour,
 
     public float moveSpeed = 8f;
 
+    [Header("erasing juice")]
+    //magnify little
+    public float popUpScale = 1.25f;
+    //time uses in magnify
+    public float popUpTime = 0.08f;
+    //time uses in shrinking
+    public float popShrinkTime = 0.14f;
+    
     BoardManager board;
     SpriteRenderer sr;
     SpriteRenderer highlightSr;
@@ -37,7 +46,7 @@ public class Card : MonoBehaviour,
         var box = GetComponent<BoxCollider2D>();
         box.size = face.bounds.size;
 
-        //red filter
+        //red filter when selected
         if (frame != null)
         {
             var go = new GameObject("Highlight");
@@ -84,10 +93,46 @@ public class Card : MonoBehaviour,
         return p;
     }
 
-    //draging
+    //erasing juice
+    public void PlayPop(float delay = 0f)
+    {
+        GetComponent<Collider2D>().enabled = false;
+        moving = false;
+        SetOrder(2000);
+        StartCoroutine(PopRoutine(delay));
+    }
+
+    IEnumerator PopRoutine(float delay)
+    {
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+
+        Vector3 baseScale = transform.localScale;
+
+        //stage 1: magnify
+        for (float t = 0; t < popUpTime; t += Time.deltaTime)
+        {
+            float k = 1f - Mathf.Pow(1f - t / popUpTime, 2f);
+            transform.localScale = baseScale * Mathf.Lerp(1f, popUpScale, k);
+            yield return null;
+        }
+
+        //2:shrinking
+        for (float t = 0; t < popShrinkTime; t += Time.deltaTime)
+        {
+            float k = t / popShrinkTime;
+            k = k * k;
+            transform.localScale = baseScale * Mathf.Lerp(popUpScale, 0f, k);
+            yield return null;
+        }
+
+        Destroy(gameObject);
+    }
+
+    //dragging
     public void OnBeginDrag(PointerEventData e)
     {
-        if (InColumn) return; //the card already in the row cant be dragged
+        //if already in slot then cant drag
+        if (InColumn) return;
         dragging = true;
         moving = false;
         dragOffset = transform.position - ScreenToWorld(e.position);
@@ -107,7 +152,8 @@ public class Card : MonoBehaviour,
         if (!board.TryDrop(this))
         {
             SetOrder(0);
-            MoveTo(HomePos); //not in correct place-back to upper part
+            //if not drag in slot, then go back to header
+            MoveTo(HomePos);
         }
     }
 
