@@ -2,45 +2,52 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
+[RequireComponent(typeof(AudioSource))]
 public class BoardManager : MonoBehaviour
 {
-    [Header("card pictures")]
+    [Header("card visuals")]
     public Sprite heartSprite;
     public Sprite starSprite;
     public Sprite diamondSprite;
-    [Tooltip("red=selected")]
+
     public Sprite highlightFrame;
 
     [Header("layout")]
-    public int columns = 5;
+    public int columns = 4;
 
     public float columnSpacing = 1.8f;
-    // the place of 1st card each row
     public float columnTopY = 1.5f;
-    //gap between cards
-    public float cardSpacing = 1.5f;
-    public int maxPerColumn = 9;
-    //true=up to down, visaversa
+    public float cardSpacing = 0.5f;
+    public int maxPerColumn = 8;
     public bool growDown = true;
-    //drop zone
     public float dropZoneHeight = 2.5f;
-
-    [Header("top area")]
+    
+    [Header("header")]
     public int trayCount = 3;
     public float trayY = 4f;
     public float traySpacing = 2f;
 
+    [Header("rules")]
     public bool eliminateOnFirstClick = false;
+    public float popStagger = 0.06f;
 
-    [Header("fail check line")]
+    [Header("audios")]
+    public AudioClip eliminateClip;
+    [Range(0f, 1f)] public float eliminateVolume = 1f;
+
+    public AudioSource eliminateSource;
+    public AudioSource selectSource;
+    public AudioSource bgmSource;
+    public bool stopBgmOnGameOver = true;
+
+    [Header("under-deathline")]
     public float loseLineY = -3.5f;
     public bool showLoseLine = true;
 
-    [Header("Game end ui")]
+    [Header("GameOver UI")]
     public GameObject gameOverPanel;
     public TMP_Text gameOverText;
-    
-
+   
     bool gameOver;
 
     List<Card>[] columnCards;
@@ -48,8 +55,14 @@ public class BoardManager : MonoBehaviour
     List<Card> selected = new List<Card>();
     int score;
 
+    AudioSource audioSource;
+
     void Awake()
     {
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
         columnCards = new List<Card>[columns];
         for (int i = 0; i < columns; i++) columnCards[i] = new List<Card>();
         trayCards = new Card[trayCount];
@@ -60,6 +73,15 @@ public class BoardManager : MonoBehaviour
         for (int i = 0; i < trayCount; i++) SpawnTrayCard(i);
         if (showLoseLine) CreateLoseLine();
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        PlayBgm();
+    }
+    
+    void PlayBgm()
+    {
+        if (bgmSource == null || bgmSource.clip == null) return;
+        bgmSource.loop = true;
+        bgmSource.Stop();
+        bgmSource.Play();
     }
 
     void Update()
@@ -76,7 +98,8 @@ public class BoardManager : MonoBehaviour
         return Input.GetKeyDown(KeyCode.Space);
 #endif
     }
-    
+
+    //GameOver
     void OnGUI()
     {
         if (!gameOver || gameOverPanel != null) return;
@@ -119,7 +142,7 @@ public class BoardManager : MonoBehaviour
     Vector3 TrayPos(int slot) =>
         new Vector3((slot - (trayCount - 1) / 2f) * traySpacing, trayY, 0);
 
-   //card attributing
+    //arrange cards
     void SpawnTrayCard(int slot)
     {
         var type = (CardType)Random.Range(0, 3);
@@ -144,16 +167,16 @@ public class BoardManager : MonoBehaviour
         }
     }
 
-    //drop cards
+    //putting card into deck
     public bool TryDrop(Card card)
     {
         if (gameOver) return false;
         Vector3 p = card.transform.position;
 
-        //in drop area
+        //in card-drop deck's range
         if (Mathf.Abs(p.y - columnTopY) > dropZoneHeight * 0.5f) return false;
 
-        //closest row
+        //in nearest row
         int best = -1;
         float bestDist = columnSpacing * 0.5f;
         for (int c = 0; c < columns; c++)
@@ -164,17 +187,18 @@ public class BoardManager : MonoBehaviour
         if (best < 0) return false;
         if (columnCards[best].Count >= maxPerColumn) return false;
 
-        //put in cards
+        //put card in
         var list = columnCards[best];
         card.InColumn = true;
         int slot = card.TraySlot;
         card.TraySlot = -1;
         list.Add(card);
-        card.SetOrder(list.Count); 
-        //card will move down slowly to the tail
+        //new cards on top
+        card.SetOrder(list.Count);
+        //goes down slowly
         card.MoveTo(SlotPos(best, list.Count - 1));
 
-        //fill the gap of the upper zone
+        //new cards filling places
         trayCards[slot] = null;
         SpawnTrayCard(slot);
 
@@ -182,11 +206,11 @@ public class BoardManager : MonoBehaviour
         return true;
     }
 
-    //click=select
+    //select
     public void OnCardClicked(Card card)
     {
-        if (gameOver) return;
-        //if selected 1 of 3 red cards = erase
+        if (gameOver) return; 
+        //if 3 same cards
         if (selected.Contains(card))
         {
             EliminateSelected();
@@ -199,7 +223,7 @@ public class BoardManager : MonoBehaviour
         if (c < 0) return;
         int idx = columnCards[c].IndexOf(card);
         int start = FindTripleStart(columnCards[c], idx);
-        //if not 1 of 3 reds=no response
+        //if not 3 same cards=nothing
         if (start < 0) return;
 
         for (int i = 0; i < 3; i++)
@@ -209,7 +233,14 @@ public class BoardManager : MonoBehaviour
             selected.Add(cd);
         }
 
-        if (eliminateOnFirstClick) EliminateSelected();
+        if (eliminateOnFirstClick)
+        {
+            EliminateSelected();
+        }
+        else if (selectSource != null && selectSource.clip != null)
+        {
+            selectSource.PlayOneShot(selectSource.clip);
+        }
     }
 
     int ColumnOf(Card card)
@@ -239,15 +270,24 @@ public class BoardManager : MonoBehaviour
     void EliminateSelected()
     {
         var touchedCols = new HashSet<int>();
-        foreach (var card in selected)
+        
+        if (eliminateSource != null && eliminateSource.clip != null)
+            eliminateSource.PlayOneShot(eliminateSource.clip);
+        
+        if (eliminateClip != null) audioSource.PlayOneShot(eliminateClip, eliminateVolume);
+        for (int i = 0; i < selected.Count; i++)
         {
+            var card = selected[i];
             int c = ColumnOf(card);
             if (c >= 0) { columnCards[c].Remove(card); touchedCols.Add(c); }
-            Destroy(card.gameObject);
+            card.SetSelected(false);
+            card.PlayPop(i * popStagger);
         }
         selected.Clear();
         score += 3;
-        
+
+
+        //moving up when other card erased
         foreach (int c in touchedCols) Relayout(c);
     }
 
@@ -263,13 +303,13 @@ public class BoardManager : MonoBehaviour
 
     void CheckGameOver(int col, Card placed)
     {
-        //win/lose check is the final place card being put not while moving
+        //only deciding game over with the final location of the card
         float halfH = placed.GetComponent<SpriteRenderer>().bounds.extents.y;
         float y = SlotPos(col, columnCards[col].Count - 1).y;
         bool crossed = growDown ? (y - halfH <= loseLineY) : (y + halfH >= loseLineY);
         if (crossed) { GameOver(); return; }
 
-        //if every rows are full the end
+        //if all decks filled up
         foreach (var l in columnCards)
             if (l.Count < maxPerColumn) return;
         GameOver();
@@ -280,7 +320,7 @@ public class BoardManager : MonoBehaviour
         if (gameOver) return;
         gameOver = true;
         ClearSelection();
-       
+        if (stopBgmOnGameOver && bgmSource != null) bgmSource.Stop();
     }
 
     public void ResetGame()
@@ -303,9 +343,10 @@ public class BoardManager : MonoBehaviour
         gameOver = false;
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         for (int i = 0; i < trayCount; i++) SpawnTrayCard(i);
+        PlayBgm();
     }
 
-    //visuals
+    //dead line and card slots
     void OnDrawGizmos()
     {
         Gizmos.color = Color.red;
