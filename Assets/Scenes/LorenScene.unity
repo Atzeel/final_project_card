@@ -394,12 +394,17 @@ MonoBehaviour:
   highlightFrame: {fileID: 0}
   columns: 4
   columnSpacing: 3
-  columnTopY: 0.5
-  cardSpacing: 0.5
+  columnTopY: 0
+  cardSpacing: 0.3
   maxPerColumn: 9
   growDown: 1
+<<<<<<< Updated upstream
   dropZoneHeight: 2.5
   trayCount: 4
+=======
+  dropZoneHeight: 5
+  trayCount: 0
+>>>>>>> Stashed changes
   trayY: 4
   traySpacing: 2
   eliminateOnFirstClick: 0
@@ -689,7 +694,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 90351175931981458, guid: 928c7aad12eb34bfa89220a4b5a019fd, type: 3}
+  m_Sprite: {fileID: 8738955054946099105, guid: d6458ca29876944eea87bb0d122ea140, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -709,7 +714,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.0245, y: -0.0177, z: 0}
-  m_LocalScale: {x: 1.1168, y: 1.1061, z: 1}
+  m_LocalScale: {x: 1.0035495, y: 0.8928301, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
