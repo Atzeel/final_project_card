@@ -50,6 +50,7 @@ public class BoardManager : MonoBehaviour
     public TMP_Text gameOverText;
    
     bool gameOver;
+    public bool IsGameOver => gameOver;
 
     List<Card>[] columnCards;
     Card[] trayCards;
@@ -59,12 +60,29 @@ public class BoardManager : MonoBehaviour
     public CardConveyor conveyor;
 
     public TMP_Text demoInfoText;
-    public int health = 100;
+    public int health = 3;
+    public PlayerHeartDisplay playerHeartDisplay;
     public int attack = 1;
     public int healReward = 20;
-    public int healthLossPerSecond = 1;
+    //public int healthLossPerSecond = 1;
 
-    private float healthTimer;
+   // private float healthTimer;
+
+    [Header("Levels")]
+    public float[] levelSeconds = { 30f, 30f, 30f, 30f, 30f, 30f };
+    public float attackSpeedMultiplier = 1f;
+    public float attackSpeedReward = 0.1f;
+
+    public LevelSuitDisplay suitDisplay;
+    
+    public UnityEngine.UI.Image levelTimerFill;
+    private float levelDuration;
+
+    private enum Reward { None, Attack, Heal, AttackSpeed }
+    private const int LevelCount = 6;
+    private int levelIndex;
+    private float levelTimeLeft;
+    private Reward selectedReward;
 
     AudioSource audioSource;
 
@@ -82,6 +100,10 @@ public class BoardManager : MonoBehaviour
     //a edited
     void Start()
     {
+        SetStartingHearts();
+        BeginLevel(0);
+        if (demoInfoText != null)
+            demoInfoText.raycastTarget = false;
         for (int i = 0; i < trayCount; i++) SpawnTrayCard(i);
         if (showLoseLine) CreateLoseLine();
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -107,18 +129,11 @@ public class BoardManager : MonoBehaviour
             return;
         }
 
-        healthTimer += Time.deltaTime;
+        levelTimeLeft = Mathf.Max(0f, levelTimeLeft - Time.deltaTime);
+        if (levelTimeLeft <= 0f && levelIndex + 1 < LevelCount)
+            BeginLevel(levelIndex + 1);
 
-        if (healthTimer >= 1f)
-        {
-            healthTimer -= 1f;
-            health = Mathf.Max(0, health - healthLossPerSecond);
-
-            Debug.Log("HP: " + health + "/100");
-
-            if (health <= 0)
-                GameOver();
-        }
+       
     }
     
 
@@ -232,7 +247,7 @@ public class BoardManager : MonoBehaviour
         if (columnCards[bestColumn].Count >= maxPerColumn)
             return false;
 
-        // 创建一张能参与她原来消除逻辑的场景卡牌
+        // 创建一张能参与原来消除逻辑的场景卡牌
         GameObject newCard = new GameObject("Card_" + type);
 
         newCard.AddComponent<SpriteRenderer>();
@@ -299,7 +314,7 @@ public class BoardManager : MonoBehaviour
     public void OnCardClicked(Card card)
     {
         if (gameOver) return; 
-        //if 3 same cards
+        // Clicking a highlighted card confirms the selection.
         if (selected.Contains(card))
         {
             EliminateSelected();
@@ -311,13 +326,13 @@ public class BoardManager : MonoBehaviour
         int c = ColumnOf(card);
         if (c < 0) return;
         int idx = columnCards[c].IndexOf(card);
-        int start = FindTripleStart(columnCards[c], idx);
-        //if not 3 same cards=nothing
+        List<Card> cards = columnCards[c];
+        int start = FindMatch(cards, idx, out int length, out selectedReward);
         if (start < 0) return;
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < length; i++)
         {
-            var cd = columnCards[c][start + i];
+            Card cd = cards[start + i];
             cd.SetSelected(true);
             selected.Add(cd);
         }
@@ -339,62 +354,85 @@ public class BoardManager : MonoBehaviour
         return -1;
     }
     
-    //a edited
-    int FindTripleStart(List<Card> list, int idx)
+    void BeginLevel(int index)
     {
-        for (int s = Mathf.Max(0, idx - 2); s <= idx; s++)
+        ClearSelection();
+        levelIndex = index;
+        levelTimeLeft = levelSeconds != null && index < levelSeconds.Length
+            ? Mathf.Max(1f, levelSeconds[index])
+            : 30f;
+        levelDuration = levelTimeLeft;
+
+        if (suitDisplay != null)
+            suitDisplay.ShowLevel(levelIndex);
+    }
+
+    int FindMatch(List<Card> cards, int clicked, out int length, out Reward reward)
+    {
+        // Look for a reward first so a plain triple cannot take its place.
+        for (int recipe = 0; recipe < 3; recipe++)
         {
-            if (s + 2 >= list.Count)
-                break;
+            string pattern = LevelRules.GetRecipe(levelIndex, recipe);
+            int start = FindPattern(cards, clicked, pattern);
 
-            CardType first = list[s].Type;
-            CardType second = list[s + 1].Type;
-            CardType third = list[s + 2].Type;
+            if (start >= 0)
+            {
+                length = pattern.Length;
+                reward = (Reward)(recipe + 1);
+                return start;
+            }
+        }
 
-            bool threeHearts =
-                first == CardType.Heart &&
-                second == CardType.Heart &&
-                third == CardType.Heart;
+        reward = Reward.None;
+        length = 3;
+        char suit = SuitCode(cards[clicked].Type);
+        return FindPattern(cards, clicked, new string(suit, 3));
+    }
 
-            bool heartStarDiamond =
-                first == CardType.Heart &&
-                second == CardType.Star &&
-                third == CardType.Diamond;
+    int FindPattern(List<Card> cards, int clicked, string pattern)
+    {
+        int firstStart = Mathf.Max(0, clicked - pattern.Length + 1);
+        int lastStart = Mathf.Min(clicked, cards.Count - pattern.Length);
 
-            if (threeHearts || heartStarDiamond)
-                return s;
+        for (int start = firstStart; start <= lastStart; start++)
+        {
+            bool matches = true;
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                if (SuitCode(cards[start + i].Type) != pattern[i])
+                {
+                    matches = false;
+                    break;
+                }
+            }
+
+            if (matches) return start;
         }
 
         return -1;
+    }
+
+    char SuitCode(CardType type)
+    {
+        if (type == CardType.Heart) return 'H';
+        if (type == CardType.Star) return 'S';
+        return 'D';
     }
 
     void ClearSelection()
     {
         foreach (var c in selected) if (c != null) c.SetSelected(false);
         selected.Clear();
+        selectedReward = Reward.None;
     }
 
     //a edited
     void EliminateSelected()
     {
-        if (selected.Count != 3)
+        if (selected.Count == 0)
             return;
 
-        bool threeHearts =
-            selected[0].Type == CardType.Heart &&
-            selected[1].Type == CardType.Heart &&
-            selected[2].Type == CardType.Heart;
-
-        bool heartStarDiamond =
-            selected[0].Type == CardType.Heart &&
-            selected[1].Type == CardType.Star &&
-            selected[2].Type == CardType.Diamond;
-
-        if (!threeHearts && !heartStarDiamond)
-        {
-            ClearSelection();
-            return;
-        }
+        Reward reward = selectedReward;
 
         var touchedCols = new HashSet<int>();
         
@@ -412,22 +450,19 @@ public class BoardManager : MonoBehaviour
         }
 
         selected.Clear();
-        score += 3;
+        selectedReward = Reward.None;
+        if (reward != Reward.None)
+            score++;
 
         foreach (int c in touchedCols)
             Relayout(c);
 
-        if (threeHearts)
-        {
-            health = Mathf.Min(100, health + healReward);
-            Debug.Log("Three hearts! HP: " + health + "/100");
-        }
-
-        if (heartStarDiamond)
-        {
+        if (reward == Reward.Heal)
+            ChangeHearts(1);
+        else if (reward == Reward.Attack)
             attack += 5;
-            Debug.Log("Heart Star Diamond! ATK: " + attack);
-        }
+        else if (reward == Reward.AttackSpeed)
+            attackSpeedMultiplier += attackSpeedReward;
     }
 
     void Relayout(int c)
@@ -501,7 +536,9 @@ public class BoardManager : MonoBehaviour
         }
 
         score = 0;
+        SetStartingHearts();
         gameOver = false;
+        BeginLevel(0);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         for (int i = 0; i < trayCount; i++) SpawnTrayCard(i);
         PlayBgm();
@@ -525,13 +562,65 @@ public class BoardManager : MonoBehaviour
     
     void LateUpdate()
     {
+        if (levelTimerFill != null && levelDuration > 0f)
+        {
+            levelTimerFill.fillAmount = Mathf.Clamp01(levelTimeLeft / levelDuration);
+        }
         if (demoInfoText == null)
             return;
 
-        demoInfoText.text =
-            "current level: 1\n" +
-            "level card suit: red red red + health / red blue green +ATK\n" +
-            "current health: " + health + "\n" +
-            "current ATK: " + attack;
+        string timeLabel = Mathf.CeilToInt(levelTimeLeft) + "s";
+        if (levelIndex == LevelCount - 1 && levelTimeLeft <= 0f)
+            timeLabel = "Final level";
+
+        string info =
+            "<color=#56E8F0>ATK: " + attack + "</color>    " +
+            "<color=#C6F444>SPD: " + attackSpeedMultiplier.ToString("0.00") + "x</color>    " +
+            "<color=#FFFFFF>SCORE: " + score + "</color>";
+
+        if (demoInfoText.text != info)
+            demoInfoText.text = info;
+    }
+    
+    void SetStartingHearts()
+    {
+        health = 3;
+
+        if (playerHeartDisplay != null)
+            playerHeartDisplay.ResetHearts(health);
+    }
+
+    public void ChangeHearts(int amount)
+    {
+        if (gameOver)
+            return;
+
+        health = Mathf.Clamp(health + amount, 0, 15);
+
+        if (playerHeartDisplay != null)
+            playerHeartDisplay.ShowHearts(health);
+
+        if (health == 0)
+            GameOver();
+    }
+
+    string ShowPattern(string pattern)
+    {
+        string text = "";
+
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            if (i > 0)
+                text += " ";
+
+            if (pattern[i] == 'H')
+                text += "RED";
+            else if (pattern[i] == 'S')
+                text += "BLUE";
+            else if (pattern[i] == 'D')
+                text += "GREEN";
+        }
+
+        return text;
     }
 }
