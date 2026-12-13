@@ -58,6 +58,7 @@ public class BoardManager : MonoBehaviour
     int score;
     
     public CardConveyor conveyor;
+    public ShadowAttack shadowEnemy;
 
     public TMP_Text demoInfoText;
     public int health = 3;
@@ -462,7 +463,15 @@ public class BoardManager : MonoBehaviour
         else if (reward == Reward.Attack)
             attack += 5;
         else if (reward == Reward.AttackSpeed)
-            attackSpeedMultiplier += attackSpeedReward;
+        {
+            if (shadowEnemy == null)
+            {
+                Debug.LogWarning("Sword combo cleared, but BoardManager has no Shadow Enemy.", this);
+                return;
+            }
+
+            shadowEnemy.TakeDamage(attack);
+        }
     }
 
     void Relayout(int c)
@@ -489,8 +498,13 @@ public class BoardManager : MonoBehaviour
         GameOver();
     }
 
+    public void WinBattle()
+    {
+        GameOver("YOU WIN");
+    }
+    
     //a edited
-    void GameOver()
+    void GameOver(string message = "GAME OVER")
     {
         if (gameOver)
             return;
@@ -502,7 +516,7 @@ public class BoardManager : MonoBehaviour
             conveyor.enabled = false;
 
         if (gameOverText != null)
-            gameOverText.text = "GAME OVER";
+            gameOverText.text = message;
 
         if (gameOverPanel != null)
         {
@@ -575,7 +589,6 @@ public class BoardManager : MonoBehaviour
 
         string info =
             "<color=#56E8F0>ATK: " + attack + "</color>    " +
-            "<color=#C6F444>SPD: " + attackSpeedMultiplier.ToString("0.00") + "x</color>    " +
             "<color=#FFFFFF>SCORE: " + score + "</color>";
 
         if (demoInfoText.text != info)
