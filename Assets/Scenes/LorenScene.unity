@@ -2996,7 +2996,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 92196daefc26e4cf0bdccb71f7c775e4, type: 3}
+  m_Resource: {fileID: 8300000, guid: 1d2d5818a58ff47d5adaef3964830683, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.56
   m_Pitch: 1
@@ -3156,8 +3156,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: New Text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 7269f60eb77d94c9680b97685563b2da, type: 2}
+  m_sharedMaterial: {fileID: 7856415460349668109, guid: 7269f60eb77d94c9680b97685563b2da, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

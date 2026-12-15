@@ -1,7 +1,6 @@
 public static class LevelRules
 {
-    // 每行一关，三列依次是攻击、回血、攻速。
-    // H = 红心，S = 蓝星，D = 绿方块。
+    // H=pink，S=blue，D=green。
     private static readonly string[,] recipes =
     {
         { "HSD",   "HHH",   "SSS"   },

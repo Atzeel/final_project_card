@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 public class ConveyorCard : MonoBehaviour,
     IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    public int cardType;                   // 0 心，1 星星，2 方块
+    public int cardType;
 
     public bool IsDragging { get; private set; }
     public Vector2 TrackPosition { get; private set; }
@@ -92,7 +92,6 @@ public class ConveyorCard : MonoBehaviour,
 
         if (conveyor.board != null && Camera.main != null)
         {
-            // 从鼠标位置，找到场景中 Z = 0 的位置
             Ray ray = Camera.main.ScreenPointToRay(eventData.position);
             Plane boardPlane = new Plane(Vector3.forward, Vector3.zero);
 
@@ -109,13 +108,13 @@ public class ConveyorCard : MonoBehaviour,
 
         if (accepted)
         {
-            // 消除区已经生成对应的牌，移除原来的 UI 牌
+            //erase the card in header that's being put in board
             ReleaseFromConveyor();
             Destroy(gameObject);
         }
         else
         {
-            // 没放进去，回到原来的位置
+            //if not place then back to header
             rect.anchoredPosition = TrackPosition;
             conveyor.RestoreStackOrder();
         }

@@ -8,7 +8,7 @@ public class CardConveyor : MonoBehaviour
     public RectTransform cardPrefab;
     public RectTransform cardParent;
     public Sprite[] cardSprites;
-    public BoardManager board;                // 接收卡牌的消除区
+    public BoardManager board; 
     
     public float spawnInterval = 2f;
     public float moveSpeed = 180f;
@@ -17,13 +17,13 @@ public class CardConveyor : MonoBehaviour
     public float beltY = 350f;
     public float stopX = -700f;
 
-    public int stackCapacity = 5;          // 左侧最多五张
-    public float stackOffset = 30f;        // 每张向上露出的距离
-    public float cardGap = 20f;            // 传送带上的卡牌间距
+    public int stackCapacity = 5; 
+    public float stackOffset = 30f;
+    public float cardGap = 20f;
 
-    public float releaseY = 160f;          // 拖到这个高度以下算取走
+    public float releaseY = 160f;
 
-    public GameObject gameOverPanel;      // 游戏结束界面
+    public GameObject gameOverPanel;
 
     private bool gameOver = false;
     
@@ -44,7 +44,6 @@ public class CardConveyor : MonoBehaviour
         if (cardPrefab == null || cardParent == null ||
             cardSprites == null || cardSprites.Length == 0)
         {
-            Debug.LogError("请填好 Card Prefab、Card Parent 和 Card Sprites。");
             enabled = false;
             return;
         }
@@ -92,8 +91,6 @@ public class CardConveyor : MonoBehaviour
 
             if (card.IsDragging)
                 continue;
-
-            // X 不变，每张牌的 Y 增加，所以向上堆叠
             Vector2 target = new Vector2(
                 stopX,
                 beltY + i * stackOffset
@@ -128,7 +125,7 @@ public class CardConveyor : MonoBehaviour
             }
             else
             {
-                targetX = stopX + spacing; // 牌堆满了，在右边排队
+                targetX = stopX + spacing;
             }
 
             if (i > 0)
@@ -141,7 +138,7 @@ public class CardConveyor : MonoBehaviour
                 );
             }
 
-            // 只向左移动
+            //only moving left
             float nextX = Mathf.MoveTowards(
                 card.TrackPosition.x,
                 Mathf.Min(card.TrackPosition.x, targetX),
@@ -150,7 +147,7 @@ public class CardConveyor : MonoBehaviour
 
             card.SetPosition(new Vector2(nextX, beltY));
 
-            // 第一张牌到达左侧，加入待用牌堆
+            //added the header card in holding pile
             if (i == 0 && hasSpace &&
                 Mathf.Abs(nextX - targetX) < 0.1f)
             {
@@ -179,8 +176,7 @@ public class CardConveyor : MonoBehaviour
     {
         if (stackedCards.Count < stackCapacity)
             return false;
-
-        // 正在拖动时，先让玩家完成这次操作
+        
         foreach (ConveyorCard card in stackedCards)
         {
             if (card.IsDragging)
@@ -197,7 +193,7 @@ public class CardConveyor : MonoBehaviour
             float distance = card.TrackPosition.x - previousX;
 
             if (distance > spacing + 0.1f)
-                return false;             // 队伍里还有空隙
+                return false;
 
             previousX = card.TrackPosition.x;
         }
@@ -207,7 +203,7 @@ public class CardConveyor : MonoBehaviour
 
     void EndGame()
     {
-        gameOver = true;                  // 停止出牌和传送
+        gameOver = true;
 
         if (gameOverPanel != null)
         {
@@ -223,7 +219,6 @@ public class CardConveyor : MonoBehaviour
 
     int DrawCardType()
     {
-        // 袋子空了，每种牌各放进去一次
         if (cardBag.Count == 0)
         {
             for (int i = 0; i < cardSprites.Length; i++)
@@ -231,8 +226,7 @@ public class CardConveyor : MonoBehaviour
                 cardBag.Add(i);
             }
         }
-
-        // 随机抽一张，从袋子中移除
+        
         int bagIndex = Random.Range(0, cardBag.Count);
         int cardType = cardBag[bagIndex];
 
@@ -284,8 +278,7 @@ public class CardConveyor : MonoBehaviour
             if (card != null && !card.IsDragging)
                 card.transform.SetAsLastSibling();
         }
-
-        // 正在拖动的牌显示在最上面
+        
         foreach (ConveyorCard card in stackedCards)
         {
             if (card != null && card.IsDragging)
