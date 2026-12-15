@@ -16,7 +16,7 @@ public class PlayerHeartDisplay : MonoBehaviour
         if (firstHeart == null)
             return;
 
-        // 第一次显示时，用手动摆的第一颗复制出整排。
+        
         if (slots[0] == null)
         {
             slots[0] = firstHeart;
@@ -42,6 +42,7 @@ public class PlayerHeartDisplay : MonoBehaviour
                 slots[i].sprite = fullHeart;
             else
                 slots[i].sprite = brokenHeart;
+            
         }
     }
 

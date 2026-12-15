@@ -37,7 +37,6 @@ public class ShadowAttack : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
         rect = shadow.rectTransform;
 
-        // Scene 里摆的位置和大小就是砸下来的终点。
         impactPosition = rect.anchoredPosition;
         fullScale = rect.localScale;
         shadow.raycastTarget = false;
